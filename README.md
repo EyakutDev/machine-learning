@@ -1,42 +1,79 @@
 # Madde Kullanımı Anketi ile Makine Öğrenmesi
 
-Balıkesir Üniversitesi BMM4111 Makine Öğrenmesi dönem projesi. Aynı anket verisiyle üç problem incelendi: son ay içinde esrar kullanımı beyanını sınıflandırma, bir kişilik puanını tahmin etme ve benzer kişilik profillerini gruplama.
+Balıkesir Üniversitesi BMM4111 Makine Öğrenmesi dönem projesi
 
-## Dosyalar
+Bu çalışmada aynı anket verisinden üç farklı soru çıkardık. Katılımcının son bir ayda esrar kullandığını beyan edip etmediğini **sınıflandırdık**, `Nscore` kişilik puanını **tahmin ettik** ve benzer kişilik puanlarına sahip katılımcıları **grupladık**. Amacımız, her soruya uygun yöntem seçmek ve elde ettiğimiz sonucu nasıl değerlendireceğimizi göstermekti.
+
+## Veri kümesi
+
+[UCI Drug Consumption (Quantified)](https://doi.org/10.24432/C5TC7S) veri kümesinde **1.885 katılımcı ve 32 sütun** var. Her satır bir kişinin anket yanıtlarını içeriyor. Yaş grubu, cinsiyet, eğitim, ülke ve etnik köken sayılarla kodlanmış kategoriler. Kişilik puanları ise sayısal değişkenler.
+
+Veriyi incelerken eksik hücreye veya tekrarlanan kayda rastlamadık. Sınıflandırma ve regresyonda beş demografik değişkeni ve altı kişilik puanını kullandık. Kayıt numarası, madde kullanımı yanıtları ve regresyon hedefi olan `Nscore` model girdilerine alınmadı. Kümelemede yalnızca altı kişilik puanını kullandık.
+
+## Üç görev ve sonuçları
+
+### 1. Sınıflandırma · Son bir ayda esrar kullanımı beyanı
+
+`Cannabis` sütunundaki son ay, son hafta veya son gün yanıtlarını (`CL4–CL6`) **sınıf 1** olarak kodladık. Diğer yanıtlar (`CL0–CL3`) **sınıf 0** oldu. Veri kümesinde sınıf 1’de 788, sınıf 0’da 1.097 kişi var. Sınıf 0, daha önce kullanım bildiren katılımcıları da içeriyor.
+
+Herkese eğitimdeki çoğunluk sınıfını veren başlangıç modelini, lojistik regresyonu ve iki yapay sinir ağı mimarisini (16 ve 32–16 gizli katman boyutları) karşılaştırdık. Model seçiminde **Macro F1** kullandık. Bu ölçüt iki sınıfın F1 puanına eşit ağırlık verir.
+
+| Model | CV Macro F1 | Test Macro F1 | Test doğruluğu |
+| --- | ---: | ---: | ---: |
+| Çoğunluk sınıfı (baseline) | 0,368 | 0,367 | %58,1 |
+| **Lojistik regresyon** | **0,790** | **0,744** | **%75,3** |
+| Yapay sinir ağı (32, 16) | 0,771 | 0,743 | %75,1 |
+
+Yapay sinir ağlarının çapraz doğrulama puanları 0,766 ve 0,771 oldu. Tablodaki 32–16 mimarisi, iki ağ arasından çapraz doğrulamayla seçildi. Lojistik regresyon 377 test kaydının 284’ünü doğru sınıflandırdı. Karışıklık matrisi, son bir ayda kullanım bildiren 158 kişinin 52’sini kaçırdığını gösteriyor.
+
+### 2. Regresyon · Nscore kişilik puanı tahmini
+
+`Nscore` anketten elde edilen sayısal bir kişilik puanı. Eğitimdeki ortalama puanı herkese veren başlangıç modelini, doğrusal regresyonu ve rastgele ormanı (Random Forest) karşılaştırdık. Modeli, çapraz doğrulamada en düşük **RMSE** değerine göre seçtik. RMSE hedef puanla aynı birimdedir ve büyük hatalara daha fazla ağırlık verir.
+
+| Model | CV RMSE | Eğitim RMSE | Test RMSE | Test R² |
+| --- | ---: | ---: | ---: | ---: |
+| Ortalama tahmini (baseline) | 0,990 | 0,990 | 1,029 | −0,012 |
+| **Doğrusal regresyon** | **0,825** | 0,801 | **0,857** | **0,298** |
+| Rastgele orman | 0,854 | 0,605 | 0,863 | 0,289 |
+
+Rastgele ormanda eğitim ve test hatası arasındaki fark daha büyüktü. Testte en düşük hata doğrusal regresyonda çıktı. Regresyon defterinde ayrıca MAE ve MSE değerleri ile gerçek ve tahmin edilen puanların grafiği yer alıyor.
+
+### 3. Kümeleme · Kişilik puanlarına göre gruplama
+
+Dışadönüklük, açıklık, uyumluluk, sorumluluk, dürtüsellik ve heyecan arayışı puanlarını standartlaştırdık. Ardından K-Means ile **2–8 küme** denedik. Silhouette puanı, gözlemlerin kendi kümelerine yakınlığını ve diğer kümelerden ne kadar ayrıldığını özetler.
+
+En yüksek silhouette puanı **iki kümede 0,209** oldu. 961 kişilik kümede ortalama sorumluluk ve uyumluluk, 924 kişilik kümede ise ortalama dürtüsellik ve heyecan arayışı daha yüksekti. Silhouette puanı düşük olduğu için bu grupları anket örneklemindeki ortalama farkları özetlemek için kullandık.
+
+## Model seçimi ve veri sızıntısı
+
+- **Aynı eğitim ve test bölmesi.** Sınıflandırma ve regresyonda 1.508 eğitim, 377 test kaydı kullandık. Bölmede kullanım sınıflarının oranını koruduk ve rastgelelik tohumunu `42` olarak sabitledik.
+- **Eğitim verisinde beş katlı çapraz doğrulama (CV).** Her turda dört parçayla modeli eğittik, bir parçayla ölçtük ve beş ölçümün ortalamasını aldık. Kategori kodlama ve ölçekleme de her turun eğitim parçasından öğrenildi. Ayrı test kümesi son değerlendirme için kullanıldı.
+- **Model girdileri.** `Cannabis` sınıflandırma hedefini ürettiği için girdilerden çıkarıldı. Regresyon defterinde bu sütun aynı eğitim ve test bölmesini oluşturmak için kullanıldı. Kümelemede hedef etiketleri olmadan bütün örneklem incelendi.
+
+Yanıtlar katılımcıların kendi beyanına dayanıyor. Bulgular bu anket örneklemi üzerinden yorumlandı.
+
+## Defterler ve çalıştırma
 
 | Dosya | İçerik |
 | --- | --- |
-| [01_Veri_Hazirligi.ipynb](01_Veri_Hazirligi.ipynb) | CSV’yi okuma, veri kalitesi kontrolleri, hedefleri ve giriş özelliklerini hazırlama. |
-| [02_Siniflandirma.ipynb](02_Siniflandirma.ipynb) | Çoğunluk sınıfı, lojistik regresyon ve iki yapay sinir ağı yapısını karşılaştırma. Test ölçütleri ve karışıklık matrisi. |
-| [03_Regresyon.ipynb](03_Regresyon.ipynb) | Nscore puanı için ortalama tahmini, doğrusal regresyon ve rastgele orman. Hata ölçütleri ve gerçek-tahmin grafiği. |
-| [04_Kumeleme.ipynb](04_Kumeleme.ipynb) | Altı kişilik puanı üzerinde K-Means, silhouette ile küme sayısı seçimi ve grup profilleri. |
-| [drug_consumption.csv](drug_consumption.csv) | Dört defterin kullandığı 1.885 satırlık anket verisi. |
+| [01 · Veri Hazırlığı](01_Veri_Hazirligi.ipynb) | Veri kalitesi kontrolleri, sınıf dağılımı ve kullanılan sütunlar |
+| [02 · Sınıflandırma](02_Siniflandirma.ipynb) | Model karşılaştırması, test ölçütleri ve karışıklık matrisi |
+| [03 · Regresyon](03_Regresyon.ipynb) | Eğitim ve test hataları, gerçek ve tahmin edilen puanların grafiği |
+| [04 · Kümeleme](04_Kumeleme.ipynb) | Silhouette grafiği ve kümelerin ortalama kişilik puanları |
+| [Veri dosyası](drug_consumption.csv) | Dört defterin okuduğu CSV |
+| [Python bağımlılıkları](requirements.txt) | Deneylerde kullanılan paket sürümleri |
 
-## Windows ve VS Code’da çalıştırma
-
-Python 3.13 ve VS Code’un **Python** ile **Jupyter** eklentileriyle çalıştırıldı. Depoyu indirip proje klasöründe PowerShell açın.
+Windows’ta Python 3.13 ve VS Code’un **Python** ile **Jupyter** eklentileri kullanıldı. Depoyu indirip proje klasöründe PowerShell açın ve şu iki komutu çalıştırın.
 
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ~~~
 
-VS Code’da proje klasörünü açın. Defterin sağ üst köşesindeki **Select Kernel → Python Environments** menüsünden **.venv** ortamını seçin ve **Run All** düğmesine basın. Defterler CSV’yi kendi başlarına okur. CSV dosyasını defterlerle aynı klasörde tutun. 'ModuleNotFoundError: sklearn' hatası alırsanız seçili Python ortamını kontrol edin.
+VS Code’da bu klasörü açın. Her defterde **Select Kernel → Python Environments** menüsünden `.venv` ortamını seçip **Run All** düğmesine basın. Defterler birbirinden bağımsız çalışır ve her biri CSV’yi bulunduğu klasörden okur. Çalışmayı baştan incelemek için 01’den 04’e doğru ilerleyin.
 
-## Deney düzeni ve sonuçlar
+## Veri kaynağı ve lisans
 
-Sınıflandırma ve regresyonda aynı 1.508 eğitim ve 377 test kaydı kullanıldı. Model seçimi beş katlı çapraz doğrulamayla eğitim verisinde yapıldı. Kategori kodlama ve ölçekleme her katın eğitim parçasından öğrenildi. Kümeleme, hedef etiketleri olmadan altı kişilik puanıyla tüm kayıtları kullandı.
-
-| Görev | Sonuç |
-| --- | --- |
-| Sınıflandırma | Lojistik regresyon testte %75,3 doğruluk ve 0,744 Macro F1 verdi. Çoğunluk sınıfı tahmininin doğruluğu %58,1 oldu. |
-| Regresyon | Doğrusal regresyonun test RMSE’si 0,857, ortalama tahmininin test RMSE’si 1,029 oldu. |
-| Kümeleme | İki küme 961 ve 924 katılımcı içerdi. 0,209 silhouette puanı, grupların zayıf ayrıştığını gösteriyor. |
-
-Yanıtlar katılımcıların kendi beyanıdır. Sonuçlar bu anket örneklemi üzerinden yorumlandı.
-
-## Veri kaynağı
-
-Fehrman, E., Egan, V. ve Mirkes, E. (2015). *Drug Consumption (Quantified).* UCI Machine Learning Repository. [DOI: 10.24432/C5TC7S](https://doi.org/10.24432/C5TC7S). Veri lisansı [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Fehrman, E., Egan, V. ve Mirkes, E. (2015). *Drug Consumption (Quantified).* UCI Machine Learning Repository. [DOI 10.24432/C5TC7S](https://doi.org/10.24432/C5TC7S) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Depodaki CSV, [sütun başlıkları eklenmiş veri kopyasına](https://github.com/deepak525/Drug-Consumption/blob/master/drug_consumption.csv) dayanır. Dosyanın karakter kodlaması ve satır sonları düzenlendi.
