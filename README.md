@@ -4,6 +4,8 @@ Balıkesir Üniversitesi BMM4111 Makine Öğrenmesi dönem projesi
 
 Bu çalışmada aynı anket verisinden üç farklı soru çıkardık. Katılımcının son bir ayda esrar kullandığını beyan edip etmediğini **sınıflandırdık**, `Nscore` kişilik puanını **tahmin ettik** ve benzer kişilik puanlarına sahip katılımcıları **grupladık**. Amacımız, her soruya uygun yöntem seçmek ve elde ettiğimiz sonucu nasıl değerlendireceğimizi göstermekti.
 
+![1.885 katılımcının sınıf dağılımı, eğitim ve test bölmesi ve üç öğrenme görevinin özeti](docs/figures/01-veri-ve-deney.png)
+
 ## Veri kümesi
 
 [UCI Drug Consumption (Quantified)](https://doi.org/10.24432/C5TC7S) veri kümesinde **1.885 katılımcı ve 32 sütun** var. Her satır bir kişinin anket yanıtlarını içeriyor. Yaş grubu, cinsiyet, eğitim, ülke ve etnik köken sayılarla kodlanmış kategoriler. Kişilik puanları ise sayısal değişkenler.
@@ -26,6 +28,8 @@ Herkese eğitimdeki çoğunluk sınıfını veren başlangıç modelini, lojisti
 
 Yapay sinir ağlarının çapraz doğrulama puanları 0,766 ve 0,771 oldu. Tablodaki 32–16 mimarisi, iki ağ arasından çapraz doğrulamayla seçildi. Lojistik regresyon 377 test kaydının 284’ünü doğru sınıflandırdı. Karışıklık matrisi, son bir ayda kullanım bildiren 158 kişinin 52’sini kaçırdığını gösteriyor.
 
+![Dört sınıflandırma yaklaşımının çapraz doğrulama Macro F1 puanları ve lojistik regresyonun test karışıklık matrisi](docs/figures/02-siniflandirma.png)
+
 ### 2. Regresyon · Nscore kişilik puanı tahmini
 
 `Nscore` anketten elde edilen sayısal bir kişilik puanı. Eğitimdeki ortalama puanı herkese veren başlangıç modelini, doğrusal regresyonu ve rastgele ormanı (Random Forest) karşılaştırdık. Modeli, çapraz doğrulamada en düşük **RMSE** değerine göre seçtik. RMSE hedef puanla aynı birimdedir ve büyük hatalara daha fazla ağırlık verir.
@@ -38,11 +42,15 @@ Yapay sinir ağlarının çapraz doğrulama puanları 0,766 ve 0,771 oldu. Tablo
 
 Rastgele ormanda eğitim ve test hatası arasındaki fark daha büyüktü. Testte en düşük hata doğrusal regresyonda çıktı. Regresyon defterinde ayrıca MAE ve MSE değerleri ile gerçek ve tahmin edilen puanların grafiği yer alıyor.
 
+![Regresyon modellerinin eğitim ve test RMSE karşılaştırması ile doğrusal regresyonun gerçek ve tahmin edilen Nscore değerleri](docs/figures/03-regresyon.png)
+
 ### 3. Kümeleme · Kişilik puanlarına göre gruplama
 
 Dışadönüklük, açıklık, uyumluluk, sorumluluk, dürtüsellik ve heyecan arayışı puanlarını standartlaştırdık. Ardından K-Means ile **2–8 küme** denedik. Silhouette puanı, gözlemlerin kendi kümelerine yakınlığını ve diğer kümelerden ne kadar ayrıldığını özetler.
 
 En yüksek silhouette puanı **iki kümede 0,209** oldu. 961 kişilik kümede ortalama sorumluluk ve uyumluluk, 924 kişilik kümede ise ortalama dürtüsellik ve heyecan arayışı daha yüksekti. Silhouette puanı düşük olduğu için bu grupları anket örneklemindeki ortalama farkları özetlemek için kullandık.
+
+![2–8 küme için silhouette puanları ve seçilen iki kümenin ortalama kişilik puanları](docs/figures/04-kumeleme.png)
 
 ## Model seçimi ve veri sızıntısı
 
