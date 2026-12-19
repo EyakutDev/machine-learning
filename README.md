@@ -6,6 +6,8 @@ Bu çalışmada aynı anket verisinden üç farklı soru çıkardık. Katılımc
 
 ![1.885 katılımcının sınıf dağılımı, eğitim ve test bölmesi ve üç öğrenme görevinin özeti](docs/figures/01-veri-ve-deney.png)
 
+Dört tam sayfalık grafik ve tabloyu [sonuç galerisi](docs/sonuc-sayfalari/README.md) üzerinden inceleyebilirsiniz.
+
 ## Veri kümesi
 
 [UCI Drug Consumption (Quantified)](https://doi.org/10.24432/C5TC7S) veri kümesinde **1.885 katılımcı ve 32 sütun** var. Her satır bir kişinin anket yanıtlarını içeriyor. Yaş grubu, cinsiyet, eğitim, ülke ve etnik köken sayılarla kodlanmış kategoriler. Kişilik puanları ise sayısal değişkenler.
